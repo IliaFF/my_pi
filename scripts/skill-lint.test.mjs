@@ -11,6 +11,7 @@ function check(skill, file, data, status, patterns = []) {
   const output = cmd.stdout + cmd.stderr;
   assert.equal(cmd.status, status, output);
   for (const pattern of patterns) assert.ok(output.includes(pattern), output);
+  return output;
 }
 try {
   const py = 'writing-python', tex = 'latex-simple-style';
@@ -27,6 +28,14 @@ try {
   check(py, 'demo.ipynb', notebook('def f(a=[]):', 'VALUE = 1'), 0);
   check(py, 'demo.ipynb', notebook('text', 'def f(a=[]):\n    return a'), 1, ['B006']);
   check(tex, 'demo.md', 'Решение.\n```text\nпример.\n```', 1, ['trailing punctuation']);
+  for (const lead of ['Стоит отметить', 'Важно понимать', 'Важно отметить']) {
+    check(tex, 'demo.tex', `Ответ. ${lead}, что предел существует`, 0, [':1: предупреждение: Начните']);
+  }
+  check(tex, 'demo.md', 'Ответ\n\nНадеюсь, помог', 0, [':3: предупреждение: Реплика']);
+  check(tex, 'demo.ipynb', notebook('Давайте разберёмся', 'Важно отметить, что'), 0, ['cell 1:1: предупреждение: Реплика']);
+  check(tex, 'demo.md', 'Важно отметить, что $\\boxed{x}$', 1, ['предупреждение', '\\boxed']);
+  assert.equal(check(tex, 'demo.md', '> Важно отметить, что\n\n`Надеюсь, помог`\n\n$\\text{Давайте разберёмся}$\n\n«Важно отметить, что»\n\nДля доказательства\nважно понимать, что это предел', 0), '');
+  assert.equal(check(tex, 'demo.tex', '\\begin{align}\n\nДавайте разберёмся\n\\end{align}\n% Надеюсь, помог', 0), '');
   writeFileSync(join(dir, '.clang-format'), 'BasedOnStyle: LLVM\n');
   for (const [code, status] of [['int f(){return 1;}', 1], ['int f() { return 1; }', 0]]) {
     writeFileSync(join(dir, 'demo.cpp'), code + '\n');

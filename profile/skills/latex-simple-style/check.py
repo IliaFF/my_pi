@@ -18,10 +18,32 @@ CODE = re.compile(
 )
 
 
-def check(source, label, tex):
-    def mask(match):
-        return re.sub(r"[^\n]", " ", match[0])
+QUOTED = re.compile(
+    r'«[^»]*»|“[^”]*”|"[^"\n]*"|^[ \t]*>[^\n]*|'
+    r'\\begin\{(quote|quotation|equation\*?|align\*?|gather\*?|multline\*?|displaymath|math)\}'
+    r'.*?\\end\{\1\}', re.M | re.S
+)
+OPENING = re.compile(
+    r'(?:\A|\n[ \t]*\n|(?<=[.!?]))\s*'
+    r'(?:(?P<chat>давайте\s+разбер[её]мся|надеюсь,\s+помог)\b|'
+    r'(?P<lead>(?:стоит\s+отметить|важно\s+(?:отметить|понимать)),\s+что)\b)', re.I
+)
 
+
+def mask(match):
+    return re.sub(r"[^\n]", " ", match[0])
+
+
+def warn_prose(source, label):
+    prose = QUOTED.sub(mask, MATH.sub(mask, source))
+    for match in OPENING.finditer(prose):
+        line = prose.count("\n", 0, match.start(match.lastgroup)) + 1
+        hint = ("Реплика из чата. Перейдите к решению." if match.lastgroup == "chat"
+                else "Начните с самого утверждения.")
+        print(f"{label}:{line}: предупреждение: {hint}")
+
+
+def check(source, label, tex):
     if tex:
         source = re.sub(
             r"(?<!\\)%[^\n]*|\\begin\{(verbatim\*?|lstlisting|minted)\}.*?\\end\{\1\}|\\verb\*?([^\w\s]).*?\2",
@@ -33,6 +55,7 @@ def check(source, label, tex):
     else:
         source = CODE.sub(mask, source)
         ranges = [m.span() for m in MATH.finditer(source)]
+    warn_prose(source, label)
     failed = False
     if not tex:
         for line, content in enumerate(source.splitlines(), 1):
