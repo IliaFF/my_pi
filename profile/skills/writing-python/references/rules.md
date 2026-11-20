@@ -106,14 +106,33 @@ def fetch_smalltable_rows(
 
 - Summary line ≤ 80 characters, ending in `.`, `?` or `!`.
 - Section headings end with a colon; bodies hang by 2 or 4 spaces, consistently per file.
-- The docstring must let a caller write the call without reading the body: syntax, semantics, and
-  any observable side effect (a mutated argument belongs here).
-- Tuple return: `Returns: A tuple (mat_a, mat_b), where mat_a is ...`. Never split it into fake
-  multiple returns.
+- A caller should be able to make the call and use the result without reading the body.
+- In `Args:`, describe what each argument means and the preconditions that matter: valid ranges,
+  relationships between arguments, and behavior when `None` is passed. For arrays, give the shape
+  and explain any non-obvious axes. A type annotation does not explain the meaning of a value.
+- Keep `Returns:` short. State what comes back and the guarantees needed to use it: the meaning of
+  tuple elements, array shape and axes, and any differences between modes. Include caveats that
+  affect interpretation. Do not repeat `Args:` or describe how the result was computed.
+- Describe observable side effects, such as mutating an argument or advancing a shared random
+  generator. Put incidental choices, such as a numerical cutoff or tie order, in code comments
+  when useful. Document them as guarantees only if callers are meant to rely on them.
+- In `Raises:`, list exceptions callers can expect for valid inputs and when they occur. Describe
+  invalid inputs as preconditions in `Args:`; do not promise an exception for misuse.
 - One mood per file: `"""Fetches rows."""` or `"""Fetch rows."""`.
 - `@property` docstrings describe the attribute: `"""The Bigtable path."""`, not `"""Returns ..."""`.
 - A decorated function documents post-decoration behavior.
 - `@override` methods need no docstring unless the contract materially changes.
+
+Example of a short `Returns:` for a function with two result shapes:
+
+```text
+Returns:
+  If use_MAP is false, an array q of shape (H-h+1, W-w+1, K).
+  q[dh, dw, k] is the probability of shift (dh, dw) in image k.
+  The probabilities for each image sum to 1 up to rounding.
+  If use_MAP is true, an integer array of shape (2, K). Column k
+  gives the row and column offsets of one most probable shift.
+```
 
 Class:
 
@@ -144,38 +163,7 @@ class SampleClass:
 
 ## Layout
 
-Continuation is implicit, inside brackets:
-
-```python
-foo = long_function_name(var_one, var_two)
-meal = (
-    spam,
-    beans,
-)
-x = ("first part "
-     "second part")
-```
-
-- Hanging indent is 4 spaces; nothing on the first line. The closing bracket sits at the end of the
-  expression or on its own line, indented to its opening bracket.
-- Trailing comma when the closing bracket is on its own line, and for one-element tuples.
-- Break at the highest syntactic level; if a line breaks twice, break at the same level both times.
-- Comments: a long URL gets its own line rather than a backslash continuation.
-- Blank lines: two around top-level definitions, one between methods and between a class docstring
-  and the first method, none after `def`.
-- Parentheses: `if foo:`, `while x:`, `return foo` — the parens appear only for grouping, a tuple, or
-  continuation.
-- Whitespace: none inside brackets (`spam(ham[1], {"eggs": 2}, [])`), none before `:`/`,`/`;`/`(`
-  of a call, one space after. Spaces around `=` in a default only when the parameter is annotated
-  (`def complex(real, imag: float = 0.0)`).
-- No vertical alignment of `=`, `:`, or trailing comments.
-- `#!/usr/bin/env python3` on the one file that gets executed directly.
-- One quote character per file, the other one used only to skip an escape. Multi-line strings use
-  `"""`; when the indentation would leak into the value, `textwrap.dedent()` or concatenated
-  single-line strings remove it.
-
-If the repo runs a formatter, its config overrides every line above and the formatter is the source
-of truth for layout.
+Use the project formatter for whitespace, indentation, continuation, blank lines, trailing commas and quotes. The fallback check runs `ruff format --check`. Review long URLs, the choice of line breaks and string values manually. Use the Python shebang on directly executable scripts.
 
 ## Comments and TODOs
 

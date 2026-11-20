@@ -13,22 +13,12 @@ def add_tag(tag, tags=[]):
 ```
 
 ```python
-def add_tag(tag: str, tags: Sequence[str] | None = None) -> list[str]:
-    """Returns the tags with tag appended.
-
-    Args:
-      tag: The tag to append.
-      tags: Existing tags, or None to start from an empty list.
-
-    Returns:
-      A new list of tags.
-
-    Raises:
-      ValueError: If tag is empty.
-    """
-    if not tag:
-        raise ValueError("tag must not be empty")
-    return [*(tags or ()), tag]
+def add_tag(tag: str, tags: list[str] | None = None) -> list[str]:
+    """Appends tag to tags and returns that list, creating one if omitted."""
+    if tags is None:
+        tags = []
+    tags.append(tag)
+    return tags
 ```
 
 ## Logging
