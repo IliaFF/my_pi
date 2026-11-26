@@ -8,7 +8,7 @@ If the planning format has not yet been recorded, ask the user.
 
 The planning system is the sole source of truth for the project's status. Any other information must be verified before taking action.
 
-Divide project work into major tasks that must be agreed upon with the user. Discuss each task in chat before recording it, covering: available resources and infrastructure (hosts, access, installed tools, budget, limits); solution methods with concrete steps; completion criteria; verification methods with exact commands and expected results; how the results will be presented and recorded; the purpose of the work and why it is needed. Find the missing facts yourself and ask the user for decisions only. Present the seven aspects as one block with your recommendation for each, ask the open decisions with rpiv-ask-user-question and wait for the answers. Use the grilling skill for the interview.
+Divide project work into major tasks that must be agreed upon with the user. Discuss each task in chat before recording it, covering: available resources and infrastructure (hosts, access, installed tools, budget, limits); solution methods with concrete steps; completion criteria; verification methods with exact commands and expected results; how the results will be presented and recorded; the purpose of the work and why it is needed. Find the missing facts yourself and ask the user for decisions only. Present the seven aspects as one block with your recommendation for each, ask the open decisions and wait for the answers. Use the grilling skill for the interview.
 
 A task counts as agreed only after the user confirms the shared understanding. Then record it in the planning system with the agreed context in the same entry.
 
