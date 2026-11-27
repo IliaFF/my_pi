@@ -1,12 +1,12 @@
 # my_pi — сборка Pi с маршрутизацией OpenRouter
 
-Установщик подключает полный профиль расширений Pi 1.6.0: 15 npm-пакетов, два локальных расширения, общий промпт и четыре скилла. Маршрутизация DeepSeek и её таймер включаются отдельным флагом.
+Установщик подключает полный профиль расширений Pi 1.6.1: 15 npm-пакетов, два локальных расширения, общий промпт и четыре скилла. Маршрутизация DeepSeek и её таймер включаются отдельным флагом.
 
 ## Состав
 
 | Путь | Назначение |
 | --- | --- |
-| `npm/package.json`, `npm/package-lock.json` | lockfile ядра Pi 1.6.0 и 15 пакетов |
+| `npm/package.json`, `npm/package-lock.json` | lockfile ядра Pi 1.6.1 и 15 пакетов |
 | `patches/pi-ssh-remote+0.1.16.patch` | патч расширения SSH-маршрутизации |
 | `profile/` | общий `APPEND_SYSTEM.md` и переносимые скиллы `cpp-styleguide`, `grilling`, `latex-simple-style`, `writing-python` |
 | `configs/settings.json` | настройки по умолчанию |
@@ -52,7 +52,7 @@
 
 ## Установка
 
-Требования: Linux, Node.js 24+ и Pi 1.6.0. Если Pi ещё не установлен, добавьте `--install-core`.
+Требования: Linux, Node.js 24+ и Pi 1.6.1. Если Pi ещё не установлен, добавьте `--install-core`.
 
 ```bash
 ./install.sh --dry-run
