@@ -47,6 +47,7 @@ async function createContinuationHarness(home, userText) {
   let compactionLocked = false;
   let contextTokens = 500_000;
   let compactCalls = 0;
+  let focusedGoalId;
   const api = {
     on(name, handler) {
       const list = handlers.get(name) ?? [];
@@ -71,22 +72,33 @@ async function createContinuationHarness(home, userText) {
     hasUI: true,
     model: { contextWindow: 1_000_000, provider: "test", id: "model" },
     getContextUsage: () => ({ tokens: contextTokens }),
+    isIdle: () => !compactionLocked,
+    hasPendingMessages: () => false,
     compact(options) { compactOptions = options; compactCalls++; compactionLocked = true; },
     sessionManager: {
-      getBranch: () => userText ? [{ type: "message", message: { role: "user", content: userText } }] : [],
+      getBranch: () => [...(userText ? [{ type: "message", message: { role: "user", content: userText } }] : []),
+        ...(focusedGoalId === undefined ? [] : [{ type: "custom", customType: "pi-goal-focus", data: { focusedGoalId } }])],
       buildSessionContext: () => ({ messages: compactableMessages }),
     },
     ui: { notify(message) { notices.push(message); } },
   };
   const emit = async (name, event = {}) => {
+    if (name === "session_shutdown" || name === "session_compact_failed") compactionLocked = false;
     for (const handler of handlers.get(name) ?? []) await handler(event, ctx);
   };
-  const completeCompaction = () => {
+  let pendingSettle;
+  const settle = async (event = {}) => {
+    pendingSettle = emit("agent_settled", event);
+    if (!compactionLocked) await pendingSettle;
+  };
+  const finishTurn = async () => { await emit("turn_end"); await settle(); };
+  const completeCompaction = async () => {
     assert.ok(compactOptions, "extension threshold must call ctx.compact");
     compactionLocked = false;
     compactOptions.onComplete?.({});
+    await pendingSettle;
   };
-  return { emit, sent, completeCompaction, callbacks: () => compactOptions,
+  return { emit, settle, finishTurn, setFocusedGoal: (id) => { focusedGoalId = id; }, sent, completeCompaction, callbacks: () => compactOptions,
     status: async () => { await commands.get("auto-ultra-compact-status").handler("", ctx); return notices.at(-1); },
     compactCalls: () => compactCalls, setContextTokens: (tokens) => { contextTokens = tokens; } };
 }
@@ -104,7 +116,7 @@ try {
   process.env.HOME = blockedHome;
   const withoutRecovery = await createContinuationHarness(testHome);
   try {
-    await withoutRecovery.emit("turn_end");
+    await withoutRecovery.finishTurn();
   } finally {
     process.env.HOME = testHome;
   }
@@ -114,17 +126,19 @@ try {
   const automatic = await createContinuationHarness(testHome);
   const preparation = { tokensBefore: 500_000, firstKeptEntryId: "kept", messagesToSummarize: [] };
   automatic.setContextTokens(169_999);
-  await automatic.emit("turn_end");
+  await automatic.finishTurn();
   assert.equal(automatic.compactCalls(), 0, "must not compact below 170k");
   automatic.setContextTokens(170_000);
   await automatic.emit("turn_end");
-  assert.equal(automatic.compactCalls(), 1, "must compact at 170k");
+  assert.equal(automatic.compactCalls(), 0, "must not abort a running tool loop");
+  await automatic.settle();
+  assert.equal(automatic.compactCalls(), 1, "must compact at 170k after settlement");
   assert.equal(existsSync(join(testHome, ".pi/agent/recovery")), false, "must not create recovery directory");
   assert.equal(existsSync(join(testHome, ".pi-stack/recovery")), false, "must not create project recovery mirror");
   await automatic.emit("session_before_compact", { reason: "manual", preparation, branchEntries: [] });
   await automatic.emit("session_compact", { reason: "manual", compactionEntry: {} });
   assert.equal(automatic.sent.length, 0, "extension continuation must wait until Pi unlocks manual compaction");
-  automatic.completeCompaction();
+  await automatic.completeCompaction();
   assert.equal(automatic.sent.length, 1, "extension auto-compaction must enqueue exactly one continuation after onComplete");
   assert.deepEqual(automatic.sent[0].options, { deliverAs: "followUp" });
   const continuation = automatic.sent[0].message;
@@ -143,23 +157,23 @@ try {
   nativeRestoreMessage = automatic.sent[0].message;
   assert.equal(existsSync(join(testHome, "TODO.md")), false, "Firstmate restoration must not require a fixture TODO");
   const mentioned = await createContinuationHarness(testHome, "Explain Firstmate; this is not a supervisor contract.");
-  await mentioned.emit("turn_end");
+  await mentioned.finishTurn();
   await mentioned.emit("session_compact", { reason: "manual", compactionEntry: {} });
-  mentioned.completeCompaction();
+  await mentioned.completeCompaction();
   assert.equal(mentioned.sent[0].message, nativeRestoreMessage, "A role mention must not select or weaken the conditional policy");
   assert.equal(mentioned.callbacks().customInstructions, automatic.callbacks().customInstructions);
   assert.doesNotMatch(await automatic.status(), /lastRecovery|lastProjectRecovery|summaryContract/);
   automatic.setContextTokens(505_000);
-  await automatic.emit("turn_end");
+  await automatic.finishTurn();
   assert.equal(automatic.compactCalls(), 2, "ineffective compaction must bypass cooldown and compact again after first real post-compaction usage");
 
   const reduced = await createContinuationHarness(testHome);
-  await reduced.emit("turn_end");
+  await reduced.finishTurn();
   await reduced.emit("session_before_compact", { reason: "manual", preparation, branchEntries: [] });
   await reduced.emit("session_compact", { reason: "manual", compactionEntry: {} });
-  reduced.completeCompaction();
+  await reduced.completeCompaction();
   reduced.setContextTokens(60_000);
-  await reduced.emit("turn_end");
+  await reduced.finishTurn();
   assert.equal(reduced.compactCalls(), 1, "effective compaction must consume post-check without another compaction");
 
 
@@ -168,6 +182,23 @@ try {
   await builtin.emit("session_compact", { reason: "threshold", compactionEntry: {} });
   assert.equal(builtin.sent.length, 1, "built-in threshold compaction must still enqueue continuation during its lifecycle");
 
+  const aborted = await createContinuationHarness(testHome);
+  await aborted.emit("turn_end");
+  await aborted.settle({ aborted: true });
+  await aborted.settle();
+  assert.equal(aborted.compactCalls(), 0, "abort must discard the pending compaction");
+
+  const focused = await createContinuationHarness(testHome);
+  focused.setFocusedGoal("fixture-goal");
+  await focused.finishTurn();
+  await focused.emit("session_compact", { reason: "manual", compactionEntry: {} });
+  await focused.completeCompaction();
+  await focused.emit("session_compact", { reason: "threshold", compactionEntry: {} });
+  assert.equal(focused.sent.length, 0, "the goal scheduler owns automatic continuation");
+  focused.setFocusedGoal(null);
+  await focused.emit("session_compact", { reason: "threshold", compactionEntry: {} });
+  assert.equal(focused.sent.length, 1, "unfocused sessions retain generic continuation");
+
   const manual = await createContinuationHarness(testHome);
   await manual.emit("session_before_compact", { reason: "manual", preparation, branchEntries: [] });
   await manual.emit("session_compact", { reason: "manual", compactionEntry: {} });
@@ -175,14 +206,14 @@ try {
 
   for (const reason of ["new", "resume", "fork", "reload", "quit"]) {
     const replaced = await createContinuationHarness(testHome);
-    await replaced.emit("turn_end");
+    await replaced.finishTurn();
     await replaced.emit("session_before_compact", { reason: "manual", preparation, branchEntries: [] });
     await replaced.emit("session_compact", { reason: "manual", compactionEntry: {} });
     const oldCallbacks = replaced.callbacks();
     await replaced.emit("session_shutdown", { reason });
     if (reason !== "quit") {
       await replaced.emit("session_start", { reason });
-      await replaced.emit("turn_end");
+      await replaced.finishTurn();
       assert.equal(replaced.compactCalls(), 2, "new session must not inherit cooldown or in-flight state");
     }
     const statusBefore = await replaced.status();
@@ -192,15 +223,19 @@ try {
     assert.equal(await replaced.status(), statusBefore, "old callbacks must not mutate replacement state");
   }
   const failed = await createContinuationHarness(testHome);
-  await failed.emit("turn_end");
+  await failed.finishTurn();
   await failed.emit("session_before_compact", { reason: "manual", preparation, branchEntries: [] });
   await failed.emit("session_compact_failed", { reason: "manual", aborted: false, errorMessage: "builtin provider failed" });
+  failed.callbacks().onError(new Error("builtin provider failed"));
+  await Promise.resolve();
   assert.match(await failed.status(), /compactInFlight: false/);
   assert.match(await failed.status(), /followupPending: false/);
   assert.match(await failed.status(), /lastError: builtin provider failed/);
-  for (let i = 0; i < 3; i++) await failed.emit("turn_end");
+  for (let i = 0; i < 3; i++) await failed.finishTurn();
   assert.equal(failed.compactCalls(), 2, "failed compaction must not permanently block future attempts");
   await failed.emit("session_compact_failed", { reason: "manual", aborted: true });
+  failed.callbacks().onError(new Error("Compaction cancelled"));
+  await Promise.resolve();
   assert.match(await failed.status(), /lastError: Compaction cancelled/);
 
   const legacyPackets = [join(testHome, ".pi/agent/recovery/legacy.md"),
@@ -210,7 +245,7 @@ try {
     writeFileSync(packet, "existing private packet must remain unchanged\n");
   }
   const withLegacy = await createContinuationHarness(testHome);
-  await withLegacy.emit("turn_end");
+  await withLegacy.finishTurn();
   assert.equal(withLegacy.compactCalls(), 1);
 
   // Run real Pi compaction with both extensions, never with a model provider.

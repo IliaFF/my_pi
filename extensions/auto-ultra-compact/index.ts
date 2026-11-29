@@ -1,11 +1,5 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-type CompactOptions = {
-	customInstructions: string;
-	onComplete?: () => void;
-	onError?: (error: Error) => void;
-};
-
 type UnknownRecord = Record<string, unknown>;
 
 type RuntimeState = {
@@ -27,6 +21,7 @@ type RuntimeState = {
 	lastHistoryMessages?: number;
 	continuationMessage?: string;
 	postCompactCheckPending: boolean;
+	turnEnded?: boolean;
 };
 
 const DEFAULT_EFFECTIVE_TOKENS = 170_000;
@@ -161,60 +156,43 @@ function effectiveWindow(ctx: ExtensionContext): number {
 	return Math.min(modelWindow(ctx), cap);
 }
 
-function runCompact(pi: ExtensionAPI, ctx: ExtensionContext, runtime: RuntimeState): void {
-	const compactFn = (ctx as unknown as { compact?: (options: CompactOptions) => void }).compact;
-	if (typeof compactFn !== "function") {
-		runtime.compactInFlight = false;
-		runtime.followupPending = false;
-		runtime.continuationMessage = undefined;
-		runtime.lastError = "ctx.compact unavailable";
-		notify(ctx, "auto-ultra-compact: ctx.compact unavailable", "warning");
-		return;
-	}
+async function runCompact(pi: ExtensionAPI, ctx: ExtensionContext, runtime: RuntimeState): Promise<void> {
 	try {
-		compactFn({
+		await new Promise<void>((resolve, reject) => ctx.compact({
 			customInstructions: `${TASK_RESTORE_INSTRUCTIONS} В сводке сохрани точные результаты проверок и нерешённые ограничения. Не выдумывай статус задачи.`,
-			onComplete: () => {
-				if (!runtime.active) return;
-				const continuationMessage = runtime.continuationMessage;
-				runtime.continuationMessage = undefined;
-				runtime.compactInFlight = false;
-				runtime.lastCompletedAt = new Date().toISOString();
-				runtime.lastError = undefined;
-				runtime.postCompactCheckPending = true;
-				notify(ctx, "auto-ultra-compact complete", "info");
-				// `session_compact` fires while Pi's manual-compaction controller is
-				// still active. Sending there is rejected. `onComplete` runs after
-				// controller cleanup, so extension-triggered continuation is safe here.
-				if (continuationMessage) pi.sendUserMessage(continuationMessage, { deliverAs: "followUp" });
-			},
-			onError: (error: Error) => {
-				if (!runtime.active) return;
-				runtime.compactInFlight = false;
-				runtime.followupPending = false;
-				runtime.continuationMessage = undefined;
-				if (/already compacted/i.test(error.message)) {
-					runtime.lastCompletedAt = new Date().toISOString();
-					runtime.lastError = undefined;
-					notify(ctx, "auto-ultra-compact skipped; Pi already compacted", "info");
-					return;
-				}
-				if (/nothing to compact|session too small/i.test(error.message)) {
-					runtime.lastSkippedAt = new Date().toISOString();
-					runtime.lastSkipReason = "Pi reported no compactable session history";
-					runtime.lastError = undefined;
-					return;
-				}
-				runtime.lastError = error.message;
-				notify(ctx, `auto-ultra-compact failed: ${error.message}`, "error");
-			},
-		});
+			onComplete: () => resolve(),
+			onError: reject,
+		}));
+		if (!runtime.active) return;
+		const continuationMessage = runtime.continuationMessage;
+		runtime.continuationMessage = undefined;
+		runtime.compactInFlight = false;
+		runtime.lastCompletedAt = new Date().toISOString();
+		runtime.lastError = undefined;
+		runtime.postCompactCheckPending = true;
+		notify(ctx, "auto-ultra-compact complete", "info");
+		// Pi unlocks manual compaction before invoking onComplete.
+		if (continuationMessage) pi.sendUserMessage(continuationMessage, { deliverAs: "followUp" });
 	} catch (error) {
+		if (!runtime.active) return;
 		runtime.compactInFlight = false;
 		runtime.followupPending = false;
 		runtime.continuationMessage = undefined;
-		runtime.lastError = error instanceof Error ? error.message : String(error);
-		notify(ctx, `auto-ultra-compact threw: ${runtime.lastError}`, "error");
+		const message = error instanceof Error ? error.message : String(error);
+		if (/already compacted/i.test(message)) {
+			runtime.lastCompletedAt = new Date().toISOString();
+			runtime.lastError = undefined;
+			notify(ctx, "auto-ultra-compact skipped; Pi already compacted", "info");
+			return;
+		}
+		if (/nothing to compact|session too small/i.test(message)) {
+			runtime.lastSkippedAt = new Date().toISOString();
+			runtime.lastSkipReason = "Pi reported no compactable session history";
+			runtime.lastError = undefined;
+			return;
+		}
+		runtime.lastError = message;
+		notify(ctx, `auto-ultra-compact failed: ${message}`, "error");
 	}
 }
 
@@ -277,7 +255,7 @@ export default function autoUltraCompact(pi: ExtensionAPI): void {
 		runtime.lastError = event.aborted ? "Compaction cancelled" : event.errorMessage;
 	});
 
-	function maybeCompact(ctx: ExtensionContext, reason: string): void {
+	async function maybeCompact(ctx: ExtensionContext, reason: string): Promise<void> {
 		if (!runtime.active) return;
 		if (runtime.compactInFlight) return;
 		const postCompactCheck = runtime.postCompactCheckPending;
@@ -320,18 +298,26 @@ export default function autoUltraCompact(pi: ExtensionAPI): void {
 		runtime.lastCompactTurn = runtime.turn;
 		runtime.lastTrigger = reason;
 		notify(ctx, `auto-ultra-compact threshold ${percent.toFixed(1)}% >= ${threshold}%`, "info");
-		runCompact(pi, ctx, runtime);
+		await runCompact(pi, ctx, runtime);
 	}
 
-	pi.on("turn_end", (_event, ctx) => {
+	pi.on("turn_end", () => {
 		runtime.turn++;
+		runtime.turnEnded = true;
+	});
+
+	pi.on("agent_settled", async (event, ctx) => {
+		const turnEnded = runtime.turnEnded;
+		runtime.turnEnded = false;
+		// ctx.compact() aborts the current run if invoked during turn_end.
+		if (!turnEnded || event.aborted || !ctx.isIdle() || ctx.hasPendingMessages()) return;
 		try {
-			maybeCompact(ctx, runtime.postCompactCheckPending ? "post-compact" : "threshold");
+			await maybeCompact(ctx, runtime.postCompactCheckPending ? "post-compact" : "threshold");
 		} catch (error) {
 			runtime.compactInFlight = false;
 			runtime.followupPending = false;
 			runtime.lastError = error instanceof Error ? error.message : String(error);
-			notify(ctx, `auto-ultra-compact turn_end failed: ${runtime.lastError}`, "error");
+			notify(ctx, `auto-ultra-compact agent_settled failed: ${runtime.lastError}`, "error");
 		}
 	});
 
@@ -344,6 +330,11 @@ export default function autoUltraCompact(pi: ExtensionAPI): void {
 		const automatic = event.reason !== "manual" || extensionTriggered;
 		if (automatic) runtime.postCompactCheckPending = true;
 		if (!followup || !shouldFollowUp) return;
+		// pi-goal-x owns continuation for a focused goal, including a held or paused one.
+		const focus = ctx.sessionManager.getBranch().findLast((entry) =>
+			entry.type === "custom" && entry.customType === "pi-goal-focus",
+		);
+		if (focus?.type === "custom" && asRecord(focus.data)?.focusedGoalId) return;
 		const message = RESTORE_MESSAGE;
 		if (event.reason === "manual") {
 			// ctx.compact() uses manual lifecycle. Pi rejects prompts until its
