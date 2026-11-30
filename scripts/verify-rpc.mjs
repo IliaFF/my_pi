@@ -31,6 +31,18 @@ try {
   for (const name of ["providers", "clear-context", "bg"]) {
     assert.ok(commands.some(command => command.name === name), `/${name} missing`);
   }
+  const requiredSkills = ["lean-styleguide", "adversarial-review"];
+  for (const name of requiredSkills) {
+    assert.ok(commands.some(command => command.name === `skill:${name}`), `skill ${name} missing`);
+  }
+  const { loadSkillsFromDir, formatSkillsForPrompt } = await import(pathToFileURL(join(core, "dist/core/skills.js")).href);
+  const { skills, diagnostics } = loadSkillsFromDir({ dir: join(agent, "skills"), source: "user" });
+  assert.deepEqual(diagnostics.filter(diagnostic => requiredSkills.some(name =>
+    diagnostic.path === join(agent, "skills", name, "SKILL.md"))), [], "new skills must load without warnings");
+  assert.equal(skills.find(skill => skill.name === "adversarial-review")?.disableModelInvocation, true);
+  const skillPrompt = formatSkillsForPrompt(skills);
+  assert.match(skillPrompt, /<name>lean-styleguide<\/name>/);
+  assert.doesNotMatch(skillPrompt, /<name>adversarial-review<\/name>/);
   const profile = JSON.parse(readFileSync(new URL("../configs/extension-profile.json", import.meta.url), "utf8"));
   for (const spec of profile.packages) {
     const pin = spec.lastIndexOf("@");
@@ -44,7 +56,7 @@ try {
   assert.deepEqual(errors, [], "startup must not emit extension errors");
   assert.match(client.getStderr(), /REMOTE_PRESENT/, "real session_start must expose the remote tool");
   assert.doesNotMatch(client.getStderr(), /Failed to load extension|Error loading extension/i);
-  console.log(`PASS full profile: ${commands.length} commands, remote tool and /remote present, no removed extensions, no model run`);
+  console.log(`PASS full profile: ${commands.length} commands, remote and both Lean/review skills present, explicit-only review preserved, no removed extensions, no model run`);
 } finally {
   await client.stop();
   rmSync(probe, { recursive: true, force: true });

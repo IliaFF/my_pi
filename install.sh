@@ -54,7 +54,7 @@ if ((DRY_RUN)); then
   echo "DRY-RUN Pi core: ${current_version:-missing} -> $PI_VERSION (install=$INSTALL_CORE)"
   echo "DRY-RUN packages: 16 extensions from configs/extension-profile.json (npm ci)"
   printf 'DRY-RUN patch: %s\n' "${patches[@]##*/}"
-  echo "DRY-RUN profile: APPEND_SYSTEM.md and four portable skills"
+  echo "DRY-RUN profile: APPEND_SYSTEM.md and six portable skills"
   echo "DRY-RUN local extensions: providers, auto-ultra-compact"
   echo "DRY-RUN OpenRouter route and timer: $WITH_OPENROUTER"
   exit 0
@@ -87,7 +87,7 @@ backup="$(mktemp -d "$BACKUP_ROOT/${stamp}.XXXXXX")"
 managed=(settings.json npm extensions/providers extensions/auto-ultra-compact scripts/openrouter-cache-order.mjs .my-pi-last-backup)
 if ((WITH_OPENROUTER)); then managed+=(models.json); fi
 resources=()
-for resource in APPEND_SYSTEM.md skills/{cpp-styleguide,grilling,latex-simple-style,writing-python}; do
+for resource in APPEND_SYSTEM.md skills/{adversarial-review,cpp-styleguide,grilling,latex-simple-style,lean-styleguide,writing-python}; do
   if ((PRESERVE_SETTINGS)) && [[ -e "$AGENT_DIR/$resource" || -L "$AGENT_DIR/$resource" ]]; then continue; fi
   resources+=("$resource")
 done

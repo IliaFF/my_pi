@@ -37,7 +37,7 @@ if [[ -n "$BACKUP" ]]; then
     mapfile -t managed < "$BACKUP/managed-files"
     for item in "${managed[@]}"; do
       case "$item" in
-        settings.json|AGENTS.md|APPEND_SYSTEM.md|skills/cpp-styleguide|skills/grilling|skills/latex-simple-style|skills/writing-python|npm|extensions/providers|extensions/auto-ultra-compact|scripts/openrouter-cache-order.mjs|.my-pi-last-backup|models.json) ;;
+        settings.json|AGENTS.md|APPEND_SYSTEM.md|skills/adversarial-review|skills/cpp-styleguide|skills/grilling|skills/latex-simple-style|skills/lean-styleguide|skills/writing-python|npm|extensions/providers|extensions/auto-ultra-compact|scripts/openrouter-cache-order.mjs|.my-pi-last-backup|models.json) ;;
         *) echo "FAIL unexpected backup path: $item" >&2; exit 1 ;;
       esac
     done

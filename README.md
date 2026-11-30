@@ -1,6 +1,8 @@
 # my_pi — сборка Pi с маршрутизацией OpenRouter
 
-Установщик подключает полный профиль расширений Pi 1.7.0: 16 npm-пакетов, два локальных расширения, общий промпт и четыре скилла. Маршрутизация DeepSeek и её таймер включаются отдельным флагом.
+Установщик подключает полный профиль расширений Pi 1.7.0: 16 npm-пакетов, два локальных расширения, общий промпт и шесть скиллов. Маршрутизация DeepSeek и её таймер включаются отдельным флагом.
+
+`lean-styleguide` задаёт правила Lean, проверки аксиом и отчёт о местах для проверки человеком. `adversarial-review` вызывается явно: `/skill:adversarial-review implement` или `/skill:adversarial-review review`. Он требует независимого ревью и проверки через Comparator; автоматический выбор скилла отключён исходным `disable-model-invocation: true`. Установка переносит инструкции; Lean, Comparator, песочница и доступ к вычислительным хостам настраиваются отдельно для проекта.
 
 ## Состав
 
@@ -8,7 +10,7 @@
 | --- | --- |
 | `npm/package.json`, `npm/package-lock.json` | lockfile ядра Pi 1.7.0 и 16 пакетов |
 | `patches/pi-ssh-remote+0.1.16.patch` | патч расширения SSH-маршрутизации |
-| `profile/` | общий `APPEND_SYSTEM.md` и переносимые скиллы `cpp-styleguide`, `grilling`, `latex-simple-style`, `writing-python` |
+| `profile/` | общий `APPEND_SYSTEM.md` и переносимые скиллы `adversarial-review`, `cpp-styleguide`, `grilling`, `latex-simple-style`, `lean-styleguide`, `writing-python` |
 | `configs/settings.json` | настройки по умолчанию |
 | `configs/extension-profile.json` | зафиксированные версии 16 пакетов живого стека |
 | `configs/models.json` | override маршрута OpenRouter для `deepseek/deepseek-v4.1-flash-1017`: `order`, `allow_fallbacks: false`, `quantizations: ["fp8"]`, цены, `maxTokens: 65536`. Только провайдер `openrouter`, ключей и чужих провайдеров нет |
