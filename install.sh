@@ -52,7 +52,7 @@ if command -v pi >/dev/null 2>&1; then current_version="$(pi --version 2>/dev/nu
 if ((DRY_RUN)); then
   echo "DRY-RUN agent: $AGENT_DIR"
   echo "DRY-RUN Pi core: ${current_version:-missing} -> $PI_VERSION (install=$INSTALL_CORE)"
-  echo "DRY-RUN packages: 15 extensions from configs/extension-profile.json (npm ci)"
+  echo "DRY-RUN packages: 16 extensions from configs/extension-profile.json (npm ci)"
   printf 'DRY-RUN patch: %s\n' "${patches[@]##*/}"
   echo "DRY-RUN profile: APPEND_SYSTEM.md and four portable skills"
   echo "DRY-RUN local extensions: providers, auto-ultra-compact"

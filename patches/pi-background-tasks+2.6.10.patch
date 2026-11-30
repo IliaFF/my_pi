@@ -90,7 +90,50 @@
      })),
      surviveReload: Type.Optional(Type.Boolean({
          description: 'Opt in to retaining this exact ordinary isAgent:false shell execution across a real same-process Pi reload. Default: false. Unsupported for agent, managed, delegate, Fusion, and attested tasks.',
-@@ -492,6 +492,8 @@
+@@ -131,8 +131,10 @@
+         modelRegistry: ctx.modelRegistry,
+         model: ctx.model,
+     });
++    let goalBusyStarting = true;
+     const registry = new BackgroundTaskRegistry({
+         onChange: () => {
++            publishGoalBusy();
+             updateUi();
+             hostService.invalidate();
+         },
+@@ -145,6 +147,13 @@
+         shellPolicy,
+         reloadShellOwner,
+     });
++    function publishGoalBusy() {
++        pi.events.emit('pi-goal:busy', {
++            source: 'pi-background-tasks',
++            count: goalBusyStarting ? 1 : registry.allTasks().filter(task => task.status === 'running' && task.triggerOnCompletion).length,
++        });
++    }
++    const unsubscribeGoalBusy = pi.events.on('pi-goal:busy-request', publishGoalBusy);
+     const eventService = installBackgroundTaskExtensionApi({
+         events: pi.events,
+         registry,
+@@ -192,6 +201,7 @@
+                     handoffError = error;
+                 }
+             }
++            unsubscribeGoalBusy();
+             registry.setShuttingDown(true);
+             eventService.close();
+             hostService.close();
+@@ -282,6 +292,9 @@
+                 }
+             }
+             throw error;
++        } finally {
++            goalBusyStarting = false;
++            publishGoalBusy();
+         }
+     });
+     if (config.features.fusion) {
+@@ -492,6 +505,8 @@
          return new Text(`${theme.fg(color, `[bg ${status}]`)} ${theme.fg('accent', name)} ${theme.fg('dim', `(${id})`)}${output}${error}`, 0, 0);
      });
      async function scheduleUpdateCheck(ctx) {
@@ -99,7 +142,7 @@
          if (disposed || updateCheckStarted)
              return;
          updateCheckStarted = true;
-@@ -595,7 +597,7 @@
+@@ -595,7 +610,7 @@
          }
      });
      pi.registerCommand('bg', {
@@ -108,7 +151,7 @@
          handler: async (args, ctx) => {
              try {
                  const parsed = parseBgCommandArgs(args);
-@@ -603,7 +605,7 @@
+@@ -603,7 +618,7 @@
                      isAgent: parsed.isAgent,
                      surviveReload: parsed.surviveReload,
                      notifyOnCompletion: true,
@@ -117,7 +160,7 @@
                  };
                  if (parsed.name !== undefined)
                      taskOptions.name = parsed.name;
-@@ -636,28 +638,6 @@
+@@ -636,28 +651,6 @@
              return Promise.resolve();
          },
      });
@@ -146,7 +189,7 @@
      if (config.dockShortcut === 'shift+down') {
          pi.registerShortcut('shift+down', {
              description: 'Open focused background task footer dock',
-@@ -674,12 +654,6 @@
+@@ -674,12 +667,6 @@
              },
          });
      }
@@ -159,7 +202,7 @@
      pi.registerCommand('jobs', {
          description: 'List running and recent background tasks',
          handler: (_args, ctx) => {
-@@ -747,17 +721,13 @@
+@@ -747,17 +734,13 @@
      pi.registerTool({
          name: 'bg_run',
          label: 'Background Run',
@@ -183,7 +226,7 @@
          ],
          parameters: BgRunParams,
          prepareArguments(args) {
-@@ -807,7 +777,7 @@
+@@ -807,7 +790,7 @@
                  isAgent: params.isAgent,
                  surviveReload: params.surviveReload ?? false,
                  notifyOnCompletion: params.notifyOnCompletion ?? true,
@@ -192,7 +235,7 @@
              };
              if (params.description !== undefined)
                  taskOptions.description = params.description;
-@@ -895,9 +865,7 @@
+@@ -895,9 +878,7 @@
          description: 'Inspect one background task or list all running/recent background tasks. This is a point-in-time inspection tool, not a waiting primitive.',
          promptSnippet: 'Inspect point-in-time status for one or all background tasks; never poll it as a wait loop',
          promptGuidelines: [
@@ -203,7 +246,7 @@
          ],
          parameters: BgStatusParams,
          execute(_toolCallId, params) {
-@@ -919,9 +887,7 @@
+@@ -919,9 +900,7 @@
          description: `Read bounded output from a background task for deliberate inspection; this is not a waiting primitive. Output is capped at ${formatSize(MAX_LOG_BYTES)} for model safety and points to the full output file when truncated.`,
          promptSnippet: 'Read bounded task output when needed; never tail it repeatedly as a wait loop',
          promptGuidelines: [

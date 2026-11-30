@@ -1,16 +1,16 @@
 # my_pi — сборка Pi с маршрутизацией OpenRouter
 
-Установщик подключает полный профиль расширений Pi 1.7.0: 15 npm-пакетов, два локальных расширения, общий промпт и четыре скилла. Маршрутизация DeepSeek и её таймер включаются отдельным флагом.
+Установщик подключает полный профиль расширений Pi 1.7.0: 16 npm-пакетов, два локальных расширения, общий промпт и четыре скилла. Маршрутизация DeepSeek и её таймер включаются отдельным флагом.
 
 ## Состав
 
 | Путь | Назначение |
 | --- | --- |
-| `npm/package.json`, `npm/package-lock.json` | lockfile ядра Pi 1.7.0 и 15 пакетов |
+| `npm/package.json`, `npm/package-lock.json` | lockfile ядра Pi 1.7.0 и 16 пакетов |
 | `patches/pi-ssh-remote+0.1.16.patch` | патч расширения SSH-маршрутизации |
 | `profile/` | общий `APPEND_SYSTEM.md` и переносимые скиллы `cpp-styleguide`, `grilling`, `latex-simple-style`, `writing-python` |
 | `configs/settings.json` | настройки по умолчанию |
-| `configs/extension-profile.json` | зафиксированные версии 15 пакетов живого стека |
+| `configs/extension-profile.json` | зафиксированные версии 16 пакетов живого стека |
 | `configs/models.json` | override маршрута OpenRouter для `deepseek/deepseek-v4.1-flash-1017`: `order`, `allow_fallbacks: false`, `quantizations: ["fp8"]`, цены, `maxTokens: 65536`. Только провайдер `openrouter`, ключей и чужих провайдеров нет |
 | `configs/systemd/openrouter-cache-order.service`, `.timer` | ежечасный прогон `openrouter-cache-order.mjs`, `TimeoutStartSec=120` |
 | `extensions/providers/index.ts`, `data.mjs` | глобальная команда `/providers`: цены, скорость и маршрут апстримов текущей модели |
@@ -23,7 +23,9 @@
 
 ## Установленные расширения
 
-Установщик использует `npm ci` с lockfile и применяет патчи к `pi-ssh-remote`, `context-fold` и `pi-background-tasks`.
+Установщик использует `npm ci` с lockfile и применяет патчи к `pi-ssh-remote`, `context-fold`, `pi-background-tasks` и `pi-goal-x`.
+
+Связка фоновых процессов и целей удерживает автопродолжение, пока выполняется задача с `triggerOnCompletion: true`. Результат процесса пробуждает модель один раз; часового принудительного пробуждения для этого источника нет. Состояние ожидания восстанавливается при reload. Задачи с отключённым автоматическим пробуждением цель не удерживают. Патчи воспроизводятся установщиком; после `pi update --extensions` нужно проверить их сохранность перед использованием.
 
 | Пакет | Версия | Назначение |
 | --- | --- | --- |
@@ -37,7 +39,8 @@
 | `pi-token-speed` | 0.13.1 | измерение токенов в секунду |
 | `pi-fast-resume` | 1.4.19 | быстрый выбор сессии по заголовкам без полного разбора файла |
 | `pi-workspace-history` | 0.5.3 | откат и восстановление правок вместе с разговором |
-| `pi-background-tasks` | 2.6.10 | фоновые shell-задачи, делегирование, Fusion |
+| `pi-background-tasks` | 2.6.10 | фоновые shell-процессы с уведомлением и автоматическим пробуждением |
+| `pi-goal-x` | 0.35.4 | цели и автопродолжение с ожиданием отслеживаемых фоновых процессов |
 | `@beyona/pi-zai-usage` | 1.1.0 | расход Z.ai, DeepSeek, Codex, Opencode Go |
 | `pine-of-glass` | 0.18.4 | наблюдаемость сессий |
 | `pi-markdown-preview` | 0.28.0 | рендер Markdown и LaTeX в терминал, браузер и PDF |

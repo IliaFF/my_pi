@@ -32,6 +32,9 @@ node scripts/verify-cache-routing.mjs
 node scripts/verify-providers-command.mjs
 node scripts/test-ssh-remote.mjs "$PI_CODING_AGENT_DIR/npm/node_modules"
 node scripts/test-background-jobs.mjs "$PI_CODING_AGENT_DIR/npm/node_modules"
+node scripts/test-background-goal.mjs "$PI_CODING_AGENT_DIR/npm/node_modules"
+node scripts/test-auto-compact-goal.mjs "$PI_CODING_AGENT_DIR/npm/node_modules"
+node scripts/test-auto-compact-goal.mjs "$PI_CODING_AGENT_DIR/npm/node_modules" goal-first
 node scripts/test-auto-ultra-compact.mjs "$PI_CODING_AGENT_DIR"
 node scripts/verify-fold-window.mjs "$PI_CODING_AGENT_DIR"
 python3 scripts/test-install-rollback.py
@@ -59,7 +62,7 @@ import { join } from 'node:path';
 const read = (name) => JSON.parse(readFileSync(join(process.env.PI_CODING_AGENT_DIR, name), 'utf8'));
 const settings = read('settings.json');
 assert.equal(settings.defaultThinkingLevel, 'high');
-assert.equal(settings.packages.length, 15);
+assert.equal(settings.packages.length, 16);
 assert.deepEqual(settings.packages[0], { source: 'npm:pi-ssh-remote@0.1.16', skills: [] });
 const { providers } = read('models.json');
 assert.deepEqual(providers.other, {});
