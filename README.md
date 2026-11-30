@@ -33,14 +33,14 @@
 | `context-fold` | 0.8.1 | свёртка устаревшего вывода инструментов без потери содержимого |
 | `pi-web-access` | 0.48.0 | `web_search`, `fetch_content`, клонирование репозиториев, PDF, видео |
 | `@dietrichgebert/ponytail` | 5.3.3 | режим минимального решения |
-| `@juicesharp/rpiv-ask-user-question` | 2.15.0 | структурированные вопросы пользователю |
+| `@juicesharp/rpiv-ask-user-question` | 2.16.0 | структурированные вопросы пользователю |
 | `pi-token-speed` | 0.13.1 | измерение токенов в секунду |
 | `pi-fast-resume` | 1.4.19 | быстрый выбор сессии по заголовкам без полного разбора файла |
-| `pi-workspace-history` | 0.5.2 | откат и восстановление правок вместе с разговором |
+| `pi-workspace-history` | 0.5.3 | откат и восстановление правок вместе с разговором |
 | `pi-background-tasks` | 2.6.10 | фоновые shell-задачи, делегирование, Fusion |
 | `@beyona/pi-zai-usage` | 1.1.0 | расход Z.ai, DeepSeek, Codex, Opencode Go |
 | `pine-of-glass` | 0.18.4 | наблюдаемость сессий |
-| `pi-markdown-preview` | 0.27.1 | рендер Markdown и LaTeX в терминал, браузер и PDF |
+| `pi-markdown-preview` | 0.28.0 | рендер Markdown и LaTeX в терминал, браузер и PDF |
 | `@ff-labs/pi-fff` | 0.11.0 | нечёткий поиск по путям и содержимому |
 
 Локальные расширения:
