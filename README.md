@@ -1,12 +1,12 @@
 # my_pi — сборка Pi с маршрутизацией OpenRouter
 
-Установщик подключает полный профиль расширений Pi 1.7.0: 15 npm-пакетов, два локальных расширения, общий промпт и четыре скилла. Маршрутизация DeepSeek и её таймер включаются отдельным флагом.
+Установщик подключает полный профиль расширений Pi 1.8.0: 15 npm-пакетов, два локальных расширения, общий промпт и четыре скилла. Маршрутизация DeepSeek и её таймер включаются отдельным флагом.
 
 ## Состав
 
 | Путь | Назначение |
 | --- | --- |
-| `npm/package.json`, `npm/package-lock.json` | lockfile ядра Pi 1.7.0 и 15 пакетов |
+| `npm/package.json`, `npm/package-lock.json` | lockfile ядра Pi 1.8.0 и 15 пакетов |
 | `patches/pi-ssh-remote+0.1.16.patch` | патч расширения SSH-маршрутизации |
 | `profile/` | общий `APPEND_SYSTEM.md` и переносимые скиллы `cpp-styleguide`, `grilling`, `latex-simple-style`, `writing-python` |
 | `configs/settings.json` | настройки по умолчанию |
@@ -33,14 +33,14 @@
 | `context-fold` | 0.8.1 | свёртка устаревшего вывода инструментов без потери содержимого |
 | `pi-web-access` | 0.48.0 | `web_search`, `fetch_content`, клонирование репозиториев, PDF, видео |
 | `@dietrichgebert/ponytail` | 5.3.3 | режим минимального решения |
-| `@juicesharp/rpiv-ask-user-question` | 2.15.0 | структурированные вопросы пользователю |
+| `@juicesharp/rpiv-ask-user-question` | 2.16.0 | структурированные вопросы пользователю |
 | `pi-token-speed` | 0.13.1 | измерение токенов в секунду |
 | `pi-fast-resume` | 1.4.19 | быстрый выбор сессии по заголовкам без полного разбора файла |
-| `pi-workspace-history` | 0.5.2 | откат и восстановление правок вместе с разговором |
+| `pi-workspace-history` | 0.5.3 | откат и восстановление правок вместе с разговором |
 | `pi-background-tasks` | 2.6.10 | фоновые shell-задачи, делегирование, Fusion |
 | `@beyona/pi-zai-usage` | 1.1.0 | расход Z.ai, DeepSeek, Codex, Opencode Go |
 | `pine-of-glass` | 0.18.4 | наблюдаемость сессий |
-| `pi-markdown-preview` | 0.27.1 | рендер Markdown и LaTeX в терминал, браузер и PDF |
+| `pi-markdown-preview` | 0.29.2 | рендер Markdown и LaTeX в терминал, браузер и PDF |
 | `@ff-labs/pi-fff` | 0.11.0 | нечёткий поиск по путям и содержимому |
 
 Локальные расширения:
@@ -52,7 +52,7 @@
 
 ## Установка
 
-Требования: Linux, Node.js 24+ и Pi 1.7.0. Если Pi ещё не установлен, добавьте `--install-core`.
+Требования: Linux, Node.js 24+ и Pi 1.8.0. Если Pi ещё не установлен, добавьте `--install-core`.
 
 ```bash
 ./install.sh --dry-run

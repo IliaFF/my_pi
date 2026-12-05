@@ -23,7 +23,11 @@ npm install --global --ignore-scripts @earendil-works/pi-coding-agent@1.5.2
 test ! -e "$PI_CODING_AGENT_DIR"
 test ! -e "$SYSTEMCTL_LOG"
 ./install.sh --install-core
-[[ "$(pi --version)" == 1.7.0 ]]
+[[ "$(pi --version)" == 1.8.0 ]]
+for file in patches/*.patch; do
+  spec="${file##*/}"
+  patch -d "$PI_CODING_AGENT_DIR/npm/node_modules/${spec%+*}" -p1 --dry-run --reverse --batch --fuzz=0 < "$file"
+done
 cmp profile/APPEND_SYSTEM.md "$PI_CODING_AGENT_DIR/APPEND_SYSTEM.md"
 diff -r profile/skills "$PI_CODING_AGENT_DIR/skills"
 node scripts/openrouter-cache-order.test.mjs
