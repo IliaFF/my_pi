@@ -6,21 +6,22 @@
   "dependencies": {
     "@beyona/pi-zai-usage": "1.1.0",
     "@dietrichgebert/ponytail": "5.3.3",
-    "@earendil-works/pi-coding-agent": "1.8.0",
-    "@earendil-works/pi-tui": "1.8.0",
+    "@earendil-works/pi-coding-agent": "1.9.0",
+    "@earendil-works/pi-tui": "1.9.0",
     "@ff-labs/pi-fff": "0.11.0",
     "@juicesharp/rpiv-ask-user-question": "2.16.0",
     "@monotykamary/pi-retry": "0.11.4",
-    "@spences10/pi-context": "0.3.2",
+    "@spences10/pi-context": "0.3.4",
     "context-fold": "0.8.1",
     "pi-background-tasks": "2.6.10",
     "pi-fast-resume": "1.4.19",
+    "pi-goal-x": "0.36.1",
     "pi-markdown-preview": "0.29.2",
     "pi-ssh-remote": "0.1.16",
-    "pi-token-speed": "0.13.1",
+    "pi-token-speed": "0.14.0",
     "pi-web-access": "0.48.0",
     "pi-workspace-history": "0.5.3",
     "pine-of-glass": "0.18.4",
-    "typebox": "1.4.7"
+    "typebox": "1.4.8"
   }
 }

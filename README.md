@@ -1,16 +1,16 @@
 # my_pi — сборка Pi с маршрутизацией OpenRouter
 
-Установщик подключает полный профиль расширений Pi 1.8.0: 15 npm-пакетов, два локальных расширения, общий промпт и четыре скилла. Маршрутизация DeepSeek и её таймер включаются отдельным флагом.
+Установщик подключает полный профиль расширений Pi 1.9.0: 16 npm-пакетов, два локальных расширения, общий промпт и четыре скилла. Маршрутизация DeepSeek и её таймер включаются отдельным флагом.
 
 ## Состав
 
 | Путь | Назначение |
 | --- | --- |
-| `npm/package.json`, `npm/package-lock.json` | lockfile ядра Pi 1.8.0 и 15 пакетов |
+| `npm/package.json`, `npm/package-lock.json` | lockfile ядра Pi 1.9.0 и 16 пакетов |
 | `patches/pi-ssh-remote+0.1.16.patch` | патч расширения SSH-маршрутизации |
 | `profile/` | общий `APPEND_SYSTEM.md` и переносимые скиллы `cpp-styleguide`, `grilling`, `latex-simple-style`, `writing-python` |
 | `configs/settings.json` | настройки по умолчанию |
-| `configs/extension-profile.json` | зафиксированные версии 15 пакетов живого стека |
+| `configs/extension-profile.json` | зафиксированные версии 16 пакетов живого стека |
 | `configs/models.json` | override маршрута OpenRouter для `deepseek/deepseek-v4.1-flash-1017`: `order`, `allow_fallbacks: false`, `quantizations: ["fp8"]`, цены, `maxTokens: 65536`. Только провайдер `openrouter`, ключей и чужих провайдеров нет |
 | `configs/systemd/openrouter-cache-order.service`, `.timer` | ежечасный прогон `openrouter-cache-order.mjs`, `TimeoutStartSec=120` |
 | `extensions/providers/index.ts`, `data.mjs` | глобальная команда `/providers`: цены, скорость и маршрут апстримов текущей модели |
@@ -52,7 +52,7 @@
 
 ## Установка
 
-Требования: Linux, Node.js 24+ и Pi 1.8.0. Если Pi ещё не установлен, добавьте `--install-core`.
+Требования: Linux, Node.js 24+ и Pi 1.9.0. Если Pi ещё не установлен, добавьте `--install-core`.
 
 ```bash
 ./install.sh --dry-run

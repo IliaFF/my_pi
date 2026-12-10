@@ -23,7 +23,7 @@ npm install --global --ignore-scripts @earendil-works/pi-coding-agent@1.5.2
 test ! -e "$PI_CODING_AGENT_DIR"
 test ! -e "$SYSTEMCTL_LOG"
 ./install.sh --install-core
-[[ "$(pi --version)" == 1.8.0 ]]
+[[ "$(pi --version)" == 1.9.0 ]]
 for file in patches/*.patch; do
   spec="${file##*/}"
   patch -d "$PI_CODING_AGENT_DIR/npm/node_modules/${spec%+*}" -p1 --dry-run --reverse --batch --fuzz=0 < "$file"
@@ -37,6 +37,8 @@ node scripts/verify-providers-command.mjs
 node scripts/test-ssh-remote.mjs "$PI_CODING_AGENT_DIR/npm/node_modules"
 node scripts/test-background-jobs.mjs "$PI_CODING_AGENT_DIR/npm/node_modules"
 node scripts/test-auto-ultra-compact.mjs "$PI_CODING_AGENT_DIR"
+node scripts/test-auto-compact-goal.mjs "$PI_CODING_AGENT_DIR/npm/node_modules"
+node scripts/test-auto-compact-goal.mjs "$PI_CODING_AGENT_DIR/npm/node_modules" goal-first
 node scripts/verify-fold-window.mjs "$PI_CODING_AGENT_DIR"
 python3 scripts/test-install-rollback.py
 ./uninstall.sh
@@ -63,7 +65,7 @@ import { join } from 'node:path';
 const read = (name) => JSON.parse(readFileSync(join(process.env.PI_CODING_AGENT_DIR, name), 'utf8'));
 const settings = read('settings.json');
 assert.equal(settings.defaultThinkingLevel, 'high');
-assert.equal(settings.packages.length, 15);
+assert.equal(settings.packages.length, 16);
 assert.deepEqual(settings.packages[0], { source: 'npm:pi-ssh-remote@0.1.16', skills: [] });
 const { providers } = read('models.json');
 assert.deepEqual(providers.other, {});
